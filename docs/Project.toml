@@ -1,0 +1,6 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+MassSpecSimulator = "85a17278-b7c7-4599-b51f-ba234cc7aee6"
+
+[sources]
+MassSpecSimulator = {path = ".."}

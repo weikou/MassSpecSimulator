@@ -1,0 +1,8 @@
+*.cov
+*.info
+.CondaPkg/
+*.h5
+*.jld2
+*.png
+*.html
+docs/build/
