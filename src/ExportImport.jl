@@ -104,21 +104,26 @@ module ExportImport
     function exportData(data::MassSpecData, savepath::String; fileextension=".jld2")
         full_savepath = savepath * fileextension
         @info "Exporting Data to $full_savepath"
-        if fileextension == ".jld2"
-            JLD2.jldsave(full_savepath; data)    
-        elseif fileextension == ".h5"
-            HDF5.h5open(full_savepath, "w") do file
-                g = HDF5.create_group(file, "SpectrumInfos")
-                for name in fieldnames(typeof(data)) # equivalent to manual addition by looping through fieldnames g["N"] = data.N ... etc ...
-                    if !(String(name) in ["creationTime", "spectrumPlot"])
-                        g[String(name)] = getfield(data, name)
-                    elseif String(name) == "creationTime"
-                        g["creationTime"] = Dates.datetime2unix(data.creationTime)
+        try
+            if fileextension == ".jld2"
+                JLD2.jldsave(full_savepath; data)    
+            elseif fileextension == ".h5"
+                HDF5.h5open(full_savepath, "w") do file
+                    g = HDF5.create_group(file, "SpectrumInfos")
+                    for name in fieldnames(typeof(data)) # equivalent to manual addition by looping through fieldnames g["N"] = data.N ... etc ...
+                        if !(String(name) in ["creationTime", "spectrumPlot"])
+                            g[String(name)] = getfield(data, name)
+                        elseif String(name) == "creationTime"
+                            g["creationTime"] = Dates.datetime2unix(data.creationTime)
+                        end
                     end
                 end
+            else
+                throw(ArgumentError("Unsupported file extension: $fileextension (expected .jld2 or .h5)")) # to not get a silent fail
             end
-        else
-            throw(ArgumentError("Unsupported file extension: $fileextension (expected .jld2 or .h5)")) # to not get a silent fail
+        catch e
+            @error "$e : Failed to export data to $full_savepath. Ensure, that the path exists and is writable."
+            throw(e)
         end
     end
 
@@ -155,16 +160,21 @@ module ExportImport
     function importData(path::String)
         @info "Importing Data from $path"
         fileextension = splitext(path)[end]
-        if fileextension == ".jld2"
-            data = JLD2.load(path, "data") 
-        elseif fileextension == ".h5"
-            data = HDF5.h5open(path, "r") do file
-                load_struct(MassSpecData, file["SpectrumInfos"])
+        try
+            if fileextension == ".jld2"
+                data = JLD2.load(path, "data") 
+            elseif fileextension == ".h5"
+                data = HDF5.h5open(path, "r") do file
+                    load_struct(MassSpecData, file["SpectrumInfos"])
+                end
+            else
+                throw(ArgumentError("Unsupported file extension: .$fileextension (expected .jld2 or .h5)"))
             end
-        else
-            throw(ArgumentError("Unsupported file extension: .$fileextension (expected .jld2 or .h5)"))
-        end
-        return data             
+            return data     
+        catch e
+            @error "$e : Failed to import data from $path. Ensure, that the file exists and is a valid .jld2 or .h5 file."
+            throw(e)
+        end        
     end
 
 

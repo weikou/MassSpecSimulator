@@ -130,6 +130,11 @@ end
             @test data2 isa MassSpecData
             @test fields_equal(data, data2)
 			@test data2.spectrumPlot isa Plots.Plot         # plot survived as a valid object in jld2 data handling
+            # test for error when trying to load a non-existent file
+            @test_throws Exception EI.importData(path * ".doesnotexist.jld2")
+            # test for error when trying to save data to a non-existent directory
+            @test_throws Exception EI.exportData(data, joinpath(dir, "doesnotexist", "test");
+                                              fileextension=".jld2")
         end
     end
 

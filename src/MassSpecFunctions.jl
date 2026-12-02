@@ -1,6 +1,7 @@
 
 module MassSpecFunctions
-    using Plots
+    using Base: AbstractCmd
+using Plots
     using Random
     using Dates
     import MassSpecSimulator
@@ -9,7 +10,9 @@ module MassSpecFunctions
 
 
     """
-        generate_randomSpectrum(N=5,peaks_per_compound=1)
+        generate_randomSpectrum(;N=5,peaks_per_compound=1,
+                                factor_noise=0.01, seed=nothing, sigma=4.0, T=200,
+                                mass_min=1, mass_max=200, mass2timeScaling="linear")
 
     Generate synthetic mass spectra for N compounds.
     Each compound has `peaks_per_compound` Gaussian peaks with random positions and amplitudes.
@@ -18,13 +21,25 @@ module MassSpecFunctions
     - peaks_per_compound: number of peaks per compound (int)
     - factor_noise: noise factor to add random noise to the spectrum (float)
     - seed: random seed for reproducibility (int or Nothing)
+    - sigma: width of the Gaussian peaks (float)
+    - T: number of time bins (int)
+    - mass_min: minimum mass value (float)
+    - mass_max: maximum mass value (float)
+    - mass2timeScaling: scaling of mass to time axis, either "linear" or "square" (string)
 
     ## Returns:
     - spectra: N x M matrix of spectra
     - peak_positions: vector of all peak positions
     - peak_intensities: vector of all peak amplitudes
     """
-    function generate_randomSpectrum(;N=5,peaks_per_compound=1,factor_noise=0.01,seed=Nothing, sigma=4.0, T=200, mass_min=1, mass_max = 200, mass2timeScaling="linear")
+    function generate_randomSpectrum(;N::Int=5,
+                                    peaks_per_compound::Int=1,
+                                    factor_noise::Real=0.01,
+                                    seed::Union{Nothing,Integer}=nothing, 
+                                    sigma::Real=4.0, T::Int=200, 
+                                    mass_min::Real=1, 
+                                    mass_max::Real=200, 
+                                    mass2timeScaling::String="linear")
         time_bins = collect(1:T)
         if seed isa Integer
             Random.seed!(seed)
@@ -68,14 +83,14 @@ module MassSpecFunctions
     Generate the Gaussian basis matrix for all peak positions (P) along the time axis (T).
 
     ## Arguments:
-    - `time_bins::Vector{Int}` time bins
-    - `peak_positions::Vector{Real}` known peak positions
+    - `time_bins::Vector{<:Real}`: time bins
+    - `peak_positions::Vector{<:Real}` known peak positions
     - `sigma::Real` peak width
 
     ## Returns:
     - `G::Matrix{Real}` Gaussian basis matrix (T x P)
     """
-    G(time_bins,peak_positions,sigma) = exp.(-((time_bins .- peak_positions').^2) ./ (2*sigma^2))   # broadcasting
+    G(time_bins::Vector{<:Real},peak_positions::Vector{<:Real},sigma::Real) = exp.(-((time_bins .- peak_positions').^2) ./ (2*sigma^2))   # broadcasting
 
 
     """
@@ -93,7 +108,7 @@ module MassSpecFunctions
     ## Returns:
     - `A_est::Vector{Real}`: estimated peak amplitudes (length P)
     """
-    function recoverAmplitudes(total_spectrum, peak_positions; sigma=4.0)
+    function recoverAmplitudes(total_spectrum::Matrix{<:Real}, peak_positions::Vector{<:Real}; sigma::Real=4.0)
         time_bins = collect(1:length(total_spectrum))
         # Baseline correction
         #total_spectrum = correctBaseline!(total_spectrum)
@@ -119,7 +134,7 @@ module MassSpecFunctions
     # Returns
     - `Vector{Float64}`: reconstructed_spectrum (length T)
     """
-    function reconstructSpectrum(A_est, peak_positions; sigma=4.0, T=200)
+    function reconstructSpectrum(A_est::Vector{<:Real}, peak_positions::Vector{<:Real}; sigma::Real=4.0, T::Int=200)
         time_bins = collect(1:T)
         return G(time_bins,peak_positions,sigma) * A_est # matrix multiplication of gaussian basis peaks with amplitudes!
     end
@@ -143,7 +158,7 @@ module MassSpecFunctions
     # Returns
     - `Float64` or `Vector{Float64}`: the mass(es) corresponding to `t`.
     """
-    function time_bin_to_massAxis(T,t;mass_min=1,mass_max=200,mass2timeScaling="linear")
+    function time_bin_to_massAxis(T::Int, t::Union{Int, AbstractVector{Int}}; mass_min::Real=1, mass_max::Real=200, mass2timeScaling::String="linear")
         if mass2timeScaling=="linear"
             mass_axis = collect(range(mass_min, mass_max, length=T))
         elseif mass2timeScaling=="square"
@@ -194,9 +209,9 @@ module MassSpecFunctions
     `exportedData/synthetic_mass_spectrum_<timestamp>.<ext>` relative to the
     package's `src` directory.
     """
-    function plotSpectra(total_spectrum, spectra, reconstructed_spectrum;
-                        N=5,T=200, mass_min=1, mass_max=200,
-                        mass2timeScaling="linear",backend=:plotlyjs, savePlot=true)
+    function plotSpectra(total_spectrum::Matrix{Float64}, spectra::Matrix{Float64}, reconstructed_spectrum::Vector{Float64};
+                        N::Int=5, T::Int=200, mass_min::Real=1, mass_max::Real=200,
+                        mass2timeScaling::String="linear", backend::Symbol=:plotlyjs, savePlot::Bool=true)
         time_bins = collect(1:T)
         mass_axis = time_bin_to_massAxis(T,time_bins;mass_min=mass_min,mass_max=mass_max, mass2timeScaling=mass2timeScaling)
 
@@ -281,7 +296,7 @@ module MassSpecFunctions
     # Returns 
     - nothing.
     """
-    function init_plotting_backend(backend)
+    function init_plotting_backend(backend::Symbol)
         if backend == :plotlyjs
             plotlyjs()
             @info "initialized PlotlyJS."
@@ -343,15 +358,15 @@ module MassSpecFunctions
     exportData(data, "myrun"; fileextension=".h5")
     """
     function run_MassSpecSimulator(;
-        N = 5,     # number of compounds
-        T = 200,      # number of time bins
-        sigma = 4.0,  # peak width
-        peaks_per_compound = 1,  # number of peaks per compound
-        factor_noise = 0.02,  # noise factor
-        mass_min = 1,
-        mass_max = 200,
-        mass2timeScaling = "linear",
-        plotting_backend = :gr
+        N::Int = 5,     # number of compounds
+        T::Int = 200,      # number of time bins
+        sigma::Float64 = 4.0,  # peak width
+        peaks_per_compound::Int = 1,  # number of peaks per compound
+        factor_noise::Float64 = 0.02,  # noise factor
+        mass_min::Real = 1,
+        mass_max::Real = 200,
+        mass2timeScaling::String = "linear",
+        plotting_backend::Symbol = :gr
         )           
         init_plotting_backend(plotting_backend)
 
