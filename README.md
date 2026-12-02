@@ -19,6 +19,7 @@ results with JLD2 or HDF5. Plot data with gr(), pythonplot() or plotlyjs() backe
 * type ```]``` to get into Package mode, then ```activate . ``` to activate the local environment
 * ```instantiate ``` will install the dependencies in the environment
 * use ```precompile ``` to check, if the package precompiles. If it does, run ```test ``` (all in package mode)
+* to update the .html docs, rerun ```julia --project=./docs/ make.jl```
 
 ## Quick Start from julia REPL
 

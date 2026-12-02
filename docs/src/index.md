@@ -45,8 +45,16 @@ data2 = importData("$(data.savepath).jld2") # or alter path manually to import p
 
 ## Quick start from command line
 
-Run the script (-i for interactive mode thereafter is not required) from the command line with 
+Run the script runMassSpecSimulator.jl in the main folder (-i for interactive mode thereafter is not required) from the command line with 
 
     $ julia (-i) --project=. runMassSpecSimulator.jl extension
 
 extension: choose plotyljs, pythonplot, or gr. Can also be left undefined, then the User-Interaction script will ask you for it. 
+
+# LICENSE
+Copyright (c) 2026 Carolin Wiebke Scholz (University of Innsbruck)
+Docstrings and tests were created with the support of Claude Fable 5.
+
+This work is predominantly aimed for use in teaching and is distributed under the *CC BY-NC-SA license*.
+
+This license enables reusers to distribute, remix, adapt, and build upon the material in any medium or format for noncommercial purposes only if attribution is given to the creator. If you remix, adapt, or build upon the material, you must license the modified material under the same or a compatible license. 
